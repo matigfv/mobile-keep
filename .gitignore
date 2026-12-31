@@ -84,3 +84,6 @@ Thumbs.db
 
 # Codex local config
 .codex/
+
+# local planning notes
+odd/
