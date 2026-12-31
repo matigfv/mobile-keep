@@ -1,0 +1,30 @@
+{
+  "connect": {
+    "title": "Conectá tu Keep",
+    "label": "Dirección del servidor",
+    "action": "Continuar",
+    "invalid": "Escribí una dirección válida",
+    "failed": "No se pudo conectar con ese servidor"
+  },
+  "login": { "action": "Iniciar sesión", "failed": "No se pudo iniciar sesión", "changeServer": "Cambiar de servidor" },
+  "browser": {
+    "empty": "Esta carpeta está vacía",
+    "noWorkspace": "Terminá la configuración inicial desde la web",
+    "loadFailed": "No se pudo cargar",
+    "retry": "Reintentar",
+    "openFailed": "No se pudo abrir el archivo",
+    "uploadFailed": "No se pudo subir {{name}}",
+    "uploaded": "Subido",
+    "uploading": "Subiendo…",
+    "file": "Elegir archivo",
+    "gallery": "Fotos",
+    "camera": "Cámara",
+    "upload": "Subir",
+    "shared_one": "{{count}} archivo para subir a esta carpeta",
+    "shared_other": "{{count}} archivos para subir a esta carpeta",
+    "uploadHere": "Subir acá",
+    "cancel": "Cancelar",
+    "back": "Volver",
+    "logout": "Cerrar sesión"
+  }
+}

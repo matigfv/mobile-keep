@@ -1,0 +1,30 @@
+{
+  "connect": {
+    "title": "Connect your Keep",
+    "label": "Server address",
+    "action": "Continue",
+    "invalid": "Enter a valid address",
+    "failed": "Could not connect to that server"
+  },
+  "login": { "action": "Sign in", "failed": "Could not sign in", "changeServer": "Change server" },
+  "browser": {
+    "empty": "This folder is empty",
+    "noWorkspace": "Finish the initial setup on the web",
+    "loadFailed": "Could not load",
+    "retry": "Retry",
+    "openFailed": "Could not open the file",
+    "uploadFailed": "Could not upload {{name}}",
+    "uploaded": "Uploaded",
+    "uploading": "Uploading…",
+    "file": "Choose file",
+    "gallery": "Photos",
+    "camera": "Camera",
+    "upload": "Upload",
+    "shared_one": "{{count}} file to upload to this folder",
+    "shared_other": "{{count}} files to upload to this folder",
+    "uploadHere": "Upload here",
+    "cancel": "Cancel",
+    "back": "Back",
+    "logout": "Sign out"
+  }
+}

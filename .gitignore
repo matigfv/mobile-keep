@@ -1,0 +1,86 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env
+.env*.local
+!.env.example
+
+# typescript
+*.tsbuildinfo
+
+# build output
+build-log.txt
+
+example
+
+# generated native folders
+/ios
+/android
+
+# Claude Code local config
+.claude/
+
+# Agent skills and Impeccable local state
+.agents/
+.impeccable/
+
+# JetBrains IDE
+.idea/
+
+# Agent Teams Lite state
+.atl/
+
+# Build artifacts and signing
+*.apk
+*.aab
+*.apks
+*.keystore
+.gradle/
+.cxx/
+local.properties
+
+# Env variants (the .env.example template stays tracked)
+.env.*
+!.env.example
+
+# Logs, coverage and OS noise
+*.log
+coverage/
+Thumbs.db
+*.hprof
+
+# Local indexes
+.codegraph/
+
+# Codex local config
+.codex/

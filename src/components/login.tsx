@@ -1,0 +1,42 @@
+import { useState } from "react";
+import { View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import { useTranslation } from "react-i18next";
+import { Button, HelperText, Text } from "react-native-paper";
+
+import type { Server } from "@/api/server";
+import { signIn } from "@/api/session";
+
+WebBrowser.maybeCompleteAuthSession();
+
+type Props = { server: Server; onSignedIn: () => void; onChangeServer: () => void };
+
+export function Login({ server, onSignedIn, onChangeServer }: Props) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const login = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      if (await signIn(server)) onSignedIn();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24, gap: 12 }}>
+      <Text variant="displaySmall">Keep</Text>
+      <Text>{server.url}</Text>
+      {failed && <HelperText type="error">{t("login.failed")}</HelperText>}
+      <Button mode="contained" onPress={login} loading={busy} disabled={busy}>
+        {t("login.action")}
+      </Button>
+      <Button onPress={onChangeServer}>{t("login.changeServer")}</Button>
+    </View>
+  );
+}
