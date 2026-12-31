@@ -3,6 +3,7 @@ import { useColorScheme } from "react-native";
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { SessionProvider } from "@/components/session-provider";
 import "@/i18n";
 
 export default function RootLayout() {
@@ -11,7 +12,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <PaperProvider theme={dark ? MD3DarkTheme : MD3LightTheme}>
-        <Slot />
+        <SessionProvider>
+          <Slot />
+        </SessionProvider>
       </PaperProvider>
     </SafeAreaProvider>
   );

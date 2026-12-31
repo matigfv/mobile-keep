@@ -28,8 +28,10 @@ async function get<T>(server: Server, path: string): Promise<T> {
 
 export const getWorkspaces = (server: Server) => get<Workspace[]>(server, "/workspace");
 
-export const getTree = (server: Server, workspaceId: number) =>
-  get<Node[]>(server, `/folders/tree?workspaceId=${workspaceId}`);
+export async function getTree(server: Server, workspaceId: number) {
+  const root = await get<Node>(server, `/folders/tree?workspaceId=${workspaceId}`);
+  return root.children ?? [];
+}
 
 function stage(folder: string, name: string) {
   const directory = new Directory(Paths.cache, folder);
