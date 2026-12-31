@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Button, HelperText, Text, TextInput } from "react-native-paper";
+import { HelperText, Text, TextInput } from "react-native-paper";
+
+import { SquishButton as Button } from "@/components/squish-button";
 
 import { fetchServer, normalizeServerUrl, saveServer, type Server } from "@/api/server";
 

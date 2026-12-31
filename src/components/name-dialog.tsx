@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Dialog, Portal, TextInput } from "react-native-paper";
+import { Dialog, Portal, TextInput } from "react-native-paper";
+
+import { SquishButton as Button } from "@/components/squish-button";
 
 type Props = { title: string; initial: string; onCancel: () => void; onSubmit: (name: string) => void };
 

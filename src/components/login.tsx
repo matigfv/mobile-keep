@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Image, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { useTranslation } from "react-i18next";
-import { Button, HelperText, Text } from "react-native-paper";
+import { HelperText, Text } from "react-native-paper";
+
+import { SquishButton as Button } from "@/components/squish-button";
 
 import type { Server } from "@/api/server";
 import { signIn } from "@/api/session";

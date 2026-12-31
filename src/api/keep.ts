@@ -78,6 +78,14 @@ function stage(folder: string, name: string) {
   return file;
 }
 
+function problemDetail(body: string) {
+  try {
+    return (JSON.parse(body) as { detail?: string }).detail;
+  } catch {
+    return undefined;
+  }
+}
+
 export type Transfer = { signal: AbortSignal; onProgress: (fraction: number) => void };
 
 export async function uploadFile(
@@ -100,7 +108,8 @@ export async function uploadFile(
       onProgress: ({ bytesSent, totalBytes }) => totalBytes > 0 && onProgress(bytesSent / totalBytes),
     });
     if (result.status === 401) throw new SessionExpiredError();
-    if (result.status >= 300) throw new HttpError(result.status);
+    if (result.status >= 300) throw new HttpError(result.status, problemDetail(result.body));
+    return String((JSON.parse(result.body) as { id: string | number }).id);
   } finally {
     staged.delete();
   }

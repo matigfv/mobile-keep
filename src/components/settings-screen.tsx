@@ -1,15 +1,23 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { Portal, Switch, Text, useTheme } from "react-native-paper";
+import { Dialog, Portal, Switch, Text, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Workspace } from "@/api/keep";
 import { loadPreferences, savePreferences } from "@/api/preferences";
 import type { Language } from "@/api/settings-logic";
+import type { Server } from "@/api/server";
+import { formatSize } from "@/api/tree";
+import type { LocalEntry } from "@/backup/plan";
+import { findRemovable, freeUpSpace } from "@/backup/run";
 import { isBiometricAvailable } from "@/biometrics";
+import { BackupScreen } from "@/components/backup-screen";
 import { PressableScale } from "@/components/pressable-scale";
+import { SquishButton as Button } from "@/components/squish-button";
+import { useBackup } from "@/components/use-backup";
 import { Avatar, HeaderButton } from "@/components/screen-header";
 import { setLanguage } from "@/i18n";
 import { useThemeMode, type ThemeMode } from "@/theme-mode";
@@ -17,6 +25,9 @@ import { useThemeMode, type ThemeMode } from "@/theme-mode";
 type Props = {
   name: string;
   host: string;
+  server: Server;
+  backupOpen: boolean;
+  onBackupOpen: (open: boolean) => void;
   workspaces: Workspace[];
   workspaceId: number | null;
   onSelectWorkspace: (id: number) => void;
@@ -97,6 +108,40 @@ export function SettingsScreen(props: Props) {
   const { mode, setMode } = useThemeMode();
   const [biometrics, setBiometrics] = useState(false);
   const [lock, setLock] = useState(true);
+  const [checking, setChecking] = useState(false);
+  const [removable, setRemovable] = useState<LocalEntry[] | null>(null);
+  const [outcome, setOutcome] = useState<string | null>(null);
+  const backup = useBackup(props.server.url);
+  const backupHint = !backup.config?.enabled
+    ? t("backup.rowHint")
+    : backup.status.running
+      ? t("backup.running", { done: backup.status.done, total: backup.status.total })
+      : backup.summary?.failed
+        ? t("backup.bannerFailed")
+        : t("backup.on", { folder: backup.config.folderName });
+
+  const check = async () => {
+    setChecking(true);
+    setOutcome(null);
+    try {
+      const files = await findRemovable(props.server);
+      if (files.length === 0) setOutcome(t("backup.nothing"));
+      else setRemovable(files);
+    } catch {
+      setOutcome(t("backup.checkFailed"));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const free = (files: LocalEntry[]) => {
+    setRemovable(null);
+    try {
+      setOutcome(t("backup.freed", { size: formatSize(freeUpSpace(files)) }));
+    } catch {
+      setOutcome(t("backup.deleteFailed"));
+    }
+  };
 
   useEffect(() => {
     void isBiometricAvailable().then(setBiometrics, () => setBiometrics(false));
@@ -158,10 +203,26 @@ export function SettingsScreen(props: Props) {
             )}
           </Section>
 
+          {Platform.OS === "android" && (
+            <Section title={t("backup.title")}>
+              <PressableScale subtle onPress={() => props.onBackupOpen(true)} style={styles.row}>
+                <Label label={t("backup.title")} hint={backupHint} />
+                <Ionicons name="chevron-forward" size={18} color={theme.colors.onSurfaceVariant} />
+              </PressableScale>
+              <PressableScale subtle disabled={checking} onPress={() => void check()} style={styles.row}>
+                <Label
+                  label={t("backup.free")}
+                  hint={checking ? t("backup.checking") : (outcome ?? t("backup.freeHint"))}
+                />
+                <Ionicons name="chevron-forward" size={18} color={theme.colors.onSurfaceVariant} />
+              </PressableScale>
+            </Section>
+          )}
+
           {props.workspaces.length > 0 && (
             <Section title={t("settings.workspace")}>
               <Choices<number>
-                label={t("settings.workspace")}
+                label={t("settings.defaultWorkspace")}
                 hint={t("settings.workspaceHint")}
                 options={props.workspaces.map((w) => ({ value: w.workspaceId, label: w.workspaceName }))}
                 selected={props.workspaceId}
@@ -181,6 +242,46 @@ export function SettingsScreen(props: Props) {
           </PressableScale>
         </ScrollView>
       </Animated.View>
+
+      {props.backupOpen && (
+        <BackupScreen
+          serverUrl={props.server.url}
+          workspaces={props.workspaces}
+          workspaceId={props.workspaceId}
+          onClose={() => props.onBackupOpen(false)}
+        />
+      )}
+
+      {removable && (
+        <Portal>
+          <Dialog visible onDismiss={() => setRemovable(null)}>
+            <Dialog.Title>{t("backup.freeTitle")}</Dialog.Title>
+            <Dialog.Content>
+              <Text>
+                {t("backup.freeBody", {
+                  count: removable.length,
+                  size: formatSize(removable.reduce((sum, file) => sum + file.size, 0)),
+                })}
+              </Text>
+            </Dialog.Content>
+            <Dialog.ScrollArea style={{ maxHeight: 220 }}>
+              <ScrollView>
+                {removable.map((file) => (
+                  <Text key={file.uri} variant="bodySmall" style={{ paddingVertical: 4 }}>
+                    {[...file.folders, file.name].join(" / ")} · {formatSize(file.size)}
+                  </Text>
+                ))}
+              </ScrollView>
+            </Dialog.ScrollArea>
+            <Dialog.Actions>
+              <Button onPress={() => setRemovable(null)}>{t("browser.cancel")}</Button>
+              <Button textColor={theme.colors.error} onPress={() => free(removable)}>
+                {t("backup.freeConfirm")}
+              </Button>
+            </Dialog.Actions>
+          </Dialog>
+        </Portal>
+      )}
     </Portal>
   );
 }

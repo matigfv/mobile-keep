@@ -12,29 +12,39 @@ type Props = Omit<PressableProps, "style" | "children" | "onPress"> & {
   children: ReactNode;
 };
 
-export function PressableScale({ style, containerStyle, subtle, children, hitSlop = 8, ...props }: Props) {
+export function useSquish(subtle?: boolean) {
   const scaleX = useSharedValue(1);
   const scaleY = useSharedValue(1);
   const reduceMotion = useReducedMotion();
-  const animated = useAnimatedStyle(() => ({ transform: [{ scaleX: scaleX.get() }, { scaleY: scaleY.get() }] }));
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleX: scaleX.get() }, { scaleY: scaleY.get() }] }));
+
+  const onPressIn = () => {
+    if (reduceMotion) return;
+    scaleX.set(withTiming(subtle ? 1.03 : 1.12, { duration: 90 }));
+    scaleY.set(withTiming(subtle ? 0.95 : 0.86, { duration: 90 }));
+  };
+
+  const onPressOut = () => {
+    if (reduceMotion) return;
+    scaleX.set(withSpring(1, SPRING));
+    scaleY.set(withSpring(1, SPRING));
+  };
+
+  return { style, onPressIn, onPressOut };
+}
+
+export function PressableScale({ style, containerStyle, subtle, children, hitSlop = 8, ...props }: Props) {
+  const squish = useSquish(subtle);
 
   return (
-    <Animated.View style={[containerStyle, animated]}>
+    <Animated.View style={[containerStyle, squish.style]}>
       <Pressable
         accessibilityRole="button"
         {...props}
         hitSlop={hitSlop}
         style={style}
-        onPressIn={() => {
-          if (reduceMotion) return;
-          scaleX.set(withTiming(subtle ? 1.03 : 1.12, { duration: 90 }));
-          scaleY.set(withTiming(subtle ? 0.95 : 0.86, { duration: 90 }));
-        }}
-        onPressOut={() => {
-          if (reduceMotion) return;
-          scaleX.set(withSpring(1, SPRING));
-          scaleY.set(withSpring(1, SPRING));
-        }}
+        onPressIn={squish.onPressIn}
+        onPressOut={squish.onPressOut}
       >
         {children}
       </Pressable>

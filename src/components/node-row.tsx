@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
-import { Image, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Alert, Image, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import ReanimatedSwipeable, {
+  SwipeDirection,
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { ActivityIndicator, Icon, IconButton, List, useTheme } from "react-native-paper";
 
@@ -21,6 +24,7 @@ type Props = {
   onMore: () => void;
   onCancel: () => void;
   index: number;
+  backedUp: boolean;
   onRename: () => void;
   onDelete: () => void;
 };
@@ -76,7 +80,7 @@ function SwipeAction({ icon, label, background, color, onPress }: ActionProps) {
 }
 
 export function NodeRow(props: Props) {
-  const { server, node, subtitle, busy, index, onPress, onMore, onCancel, onRename, onDelete } = props;
+  const { server, node, subtitle, busy, index, backedUp, onPress, onMore, onCancel, onRename, onDelete } = props;
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const details = isFolder(node)
@@ -110,6 +114,11 @@ export function NodeRow(props: Props) {
         }
         return (
           <View style={{ flexDirection: "row", alignItems: "center" }}>
+            {backedUp && (
+              <View accessible accessibilityLabel={t("browser.backedUp")}>
+                <Icon source="cloud-check-outline" size={18} color={theme.colors.primary} />
+              </View>
+            )}
             {node.metadata.favorite && <Icon source="star" size={16} />}
             <IconButton
               icon="dots-vertical"
@@ -123,36 +132,61 @@ export function NodeRow(props: Props) {
     />
   );
 
-  const run = (methods: SwipeableMethods, action: () => void) => {
-    methods.close();
-    action();
+  const swipeable = useRef<SwipeableMethods>(null);
+
+  const rename = () => {
+    swipeable.current?.close();
+    onRename();
   };
+
+  const confirmDelete = () =>
+    Alert.alert(
+      t("browser.deleteTitle", { name: node.name }),
+      undefined,
+      [
+        { text: t("browser.cancel"), style: "cancel", onPress: () => swipeable.current?.close() },
+        {
+          text: t("browser.delete"),
+          style: "destructive",
+          onPress: () => {
+            swipeable.current?.close();
+            onDelete();
+          },
+        },
+      ],
+      { cancelable: true, onDismiss: () => swipeable.current?.close() },
+    );
 
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 50).duration(300)}>
       <ReanimatedSwipeable
+        ref={swipeable}
+        friction={1.8}
+        leftThreshold={40}
+        rightThreshold={40}
+        onSwipeableOpen={(direction) => (direction === SwipeDirection.RIGHT ? rename() : confirmDelete())}
         overshootLeft={false}
         overshootRight={false}
-        renderLeftActions={(_progress, _translation, methods) => (
+        renderLeftActions={() => (
           <SwipeAction
             icon="pencil"
             label={t("browser.rename")}
             background={theme.colors.secondaryContainer}
             color={theme.colors.onSurface}
-            onPress={() => run(methods, onRename)}
+            onPress={rename}
           />
         )}
-        renderRightActions={(_progress, _translation, methods) => (
+        renderRightActions={() => (
           <SwipeAction
             icon="delete"
             label={t("browser.delete")}
             background={theme.colors.error}
             color={theme.colors.onError}
-            onPress={() => run(methods, onDelete)}
+            onPress={confirmDelete}
           />
         )}
       >
-        <PressableScale subtle hitSlop={0} onPress={onPress} onLongPress={onMore} accessibilityLabel={node.name}>
+        <PressableScale subtle hitSlop={0} onPress={onPress} onLongPress={onMore} accessibilityLabel={backedUp ? `${node.name}, ${t("browser.backedUp")}` : node.name}>
           {row}
         </PressableScale>
       </ReanimatedSwipeable>

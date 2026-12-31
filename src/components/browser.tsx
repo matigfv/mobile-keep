@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, FlatList, Linking, Platform, View } from "react-native";
+import { AppState, BackHandler, FlatList, Linking, Platform, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import {
   Banner,
   BottomNavigation,
-  Button,
   Dialog,
   FAB,
   Icon,
@@ -27,6 +26,7 @@ import { createFolder, deleteNode, renameNode, restoreNode, setFavorite, type Lo
 import { loadPreferences, savePreferences } from "@/api/preferences";
 import { userName } from "@/api/session";
 import type { Server } from "@/api/server";
+import { backupStatus, runBackup, subscribeBackup } from "@/backup/run";
 import { findNode, isFolder, pathTo, sortNodes, type Node, type SortOrder } from "@/api/tree";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ImageViewer } from "@/components/image-viewer";
@@ -39,6 +39,8 @@ import { Avatar, HeaderButton, ScreenHeader } from "@/components/screen-header";
 import { SettingsScreen } from "@/components/settings-screen";
 import { SidePanel } from "@/components/side-panel";
 import { SkeletonList } from "@/components/skeleton-list";
+import { SquishButton as Button } from "@/components/squish-button";
+import { useBackup } from "@/components/use-backup";
 import { useListing, type Section } from "@/components/use-listing";
 import { useSearch } from "@/components/use-search";
 import { useTransfers } from "@/components/use-transfers";
@@ -80,6 +82,19 @@ export function Browser({ server, onSignOut }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [fabHiddenAt, setFabHiddenAt] = useState<string | null>(null);
   const scrollOffset = useRef(0);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const backup = useBackup(server.url);
+  const backupNotice = !backup.config?.enabled
+    ? null
+    : backup.status.running
+      ? t("backup.bannerRunning", { done: backup.status.done, total: backup.status.total })
+      : backup.status.waiting
+        ? t("backup.waiting")
+        : backup.summary?.failed
+          ? t("backup.bannerFailed")
+          : backup.summary?.rejected.length
+            ? t("backup.bannerRejected", { count: backup.summary.rejected.length })
+            : null;
   const [name, setName] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
@@ -90,7 +105,10 @@ export function Browser({ server, onSignOut }: Props) {
   const searching = query !== null && query.trim() !== "";
   const openId = path.at(-1);
   const folder = openId ? findNode(tree, openId) : null;
-  const workspace = workspaces.find((w) => w.workspaceId === workspaceId);
+  const shownWorkspaces = workspaces.map((w) =>
+    w.workspaceName === "DEFAULT" ? { ...w, workspaceName: t("panel.defaultWorkspace") } : w,
+  );
+  const workspace = shownWorkspaces.find((w) => w.workspaceId === workspaceId);
   const busy = searching ? search.searching : listing.loading;
   const listKey = `${section}/${openId ?? ""}`;
   const failure = searching ? search.error : listing.error;
@@ -136,7 +154,8 @@ export function Browser({ server, onSignOut }: Props) {
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (settingsOpen) setSettingsOpen(false);
+      if (backupOpen) setBackupOpen(false);
+      else if (settingsOpen) setSettingsOpen(false);
       else if (panelOpen) setPanelOpen(false);
       else if (query !== null) setQuery(null);
       else if (path.length > 0) setPath((current) => current.slice(0, -1));
@@ -145,7 +164,25 @@ export function Browser({ server, onSignOut }: Props) {
       return true;
     });
     return () => subscription.remove();
-  }, [settingsOpen, panelOpen, path, query, section]);
+  }, [backupOpen, settingsOpen, panelOpen, path, query, section]);
+
+  const { reload } = listing;
+
+  useEffect(() => {
+    const sync = () => void runBackup().catch(() => {});
+    sync();
+    const subscription = AppState.addEventListener("change", (state) => state === "active" && sync());
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    let wasRunning = backupStatus().running;
+    return subscribeBackup(() => {
+      const { running, done } = backupStatus();
+      if (wasRunning && !running && done > 0) reload();
+      wasRunning = running;
+    });
+  }, [reload]);
 
   const report = (error: unknown, fallback?: string) => {
     if (error instanceof SessionExpiredError) onSignOut();
@@ -238,7 +275,7 @@ export function Browser({ server, onSignOut }: Props) {
       onDrag={setDraggingPanel}
       name={name}
       host={server.url.replace(/^https?:\/\//, "")}
-      workspaces={workspaces}
+      workspaces={shownWorkspaces}
       workspaceId={workspaceId}
       onClose={() => setPanelOpen(false)}
       onSelectWorkspace={(id) => {
@@ -283,24 +320,6 @@ export function Browser({ server, onSignOut }: Props) {
           >
             <HeaderButton icon="search-outline" label={t("browser.search")} onPress={() => setQuery("")} />
             <HeaderButton icon="settings-outline" label={t("settings.title")} onPress={() => setSettingsOpen(true)} />
-            <Menu
-              visible={menu === "sort"}
-              onDismiss={() => setMenu(null)}
-              anchor={<HeaderButton icon="swap-vertical" label={t("browser.sort")} onPress={() => setMenu("sort")} />}
-            >
-              {(["name", "date", "size"] as const).map((order) => (
-                <Menu.Item
-                  key={order}
-                  leadingIcon={sort === order ? "check" : undefined}
-                  title={t(`browser.sortBy.${order}`)}
-                  onPress={() => {
-                    setMenu(null);
-                    setSort(order);
-                    void savePreferences({ sort: order });
-                  }}
-                />
-              ))}
-            </Menu>
             {Platform.OS === "ios" && (
               <Menu
                 visible={menu === "add"}
@@ -330,6 +349,57 @@ export function Browser({ server, onSignOut }: Props) {
           names={path.map((id) => findNode(tree, id)?.name ?? "")}
           onJump={(depth) => setPath(path.slice(0, depth))}
         />
+      )}
+
+      {backupNotice && query === null && (
+        <PressableScale
+          subtle
+          onPress={() => {
+            setSettingsOpen(true);
+            setBackupOpen(true);
+          }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginHorizontal: 16,
+            marginBottom: 8,
+            padding: 12,
+            borderRadius: 14,
+            backgroundColor: theme.colors.surfaceVariant,
+          }}
+        >
+          <Icon source="cloud-upload-outline" size={20} />
+          <Text style={{ flex: 1 }}>{backupNotice}</Text>
+          <Icon source="chevron-right" size={20} />
+        </PressableScale>
+      )}
+
+      {query === null && rows.length > 1 && (
+        <View style={{ alignItems: "flex-end", paddingHorizontal: 8 }}>
+          <Menu
+            visible={menu === "sort"}
+            onDismiss={() => setMenu(null)}
+            anchor={
+              <Button icon="swap-vertical" compact onPress={() => setMenu("sort")}>
+                {t(`browser.sortBy.${sort}`)}
+              </Button>
+            }
+          >
+            {(["name", "date", "size"] as const).map((order) => (
+              <Menu.Item
+                key={order}
+                leadingIcon={sort === order ? "check" : undefined}
+                title={t(`browser.sortBy.${order}`)}
+                onPress={() => {
+                  setMenu(null);
+                  setSort(order);
+                  void savePreferences({ sort: order });
+                }}
+              />
+            ))}
+          </Menu>
+        </View>
       )}
 
       {shared.length > 0 && (
@@ -428,6 +498,7 @@ export function Browser({ server, onSignOut }: Props) {
           renderItem={({ item, index }) => (
             <NodeRow
               index={index}
+              backedUp={backup.uploaded.has(String(item.node.id))}
               onRename={() => setNaming({ node: item.node })}
               onDelete={() => void remove(item.node)}
               server={server}
@@ -475,9 +546,12 @@ export function Browser({ server, onSignOut }: Props) {
 
       {settingsOpen && (
         <SettingsScreen
+          server={server}
+          backupOpen={backupOpen}
+          onBackupOpen={setBackupOpen}
           name={name}
           host={server.url.replace(/^https?:\/\//, "")}
-          workspaces={workspaces}
+          workspaces={shownWorkspaces}
           workspaceId={workspaceId}
           onSelectWorkspace={(id) => {
             setPath([]);

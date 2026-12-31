@@ -68,7 +68,9 @@
     "pending_other": "{{count}} archivos sin subir a {{folder}}",
     "openWeb": "Abrir Keep en el navegador",
     "greeting": "Hola, {{name}}",
-    "loading": "Cargando"
+    "loading": "Cargando",
+    "backedUp": "Subido desde este teléfono",
+    "deleteTitle": "¿Eliminar \"{{name}}\"?"
   },
   "errors": {
     "network": "Sin conexión con el servidor. Revisá la red.",
@@ -81,7 +83,8 @@
     "open": "Abrir menú",
     "workspace": "Workspace",
     "appearance": "Apariencia",
-    "darkMode": "Modo oscuro"
+    "darkMode": "Modo oscuro",
+    "defaultWorkspace": "Personal"
   },
   "lock": {
     "title": "Keep está bloqueada",
@@ -103,6 +106,58 @@
     "lock": "Bloqueo con huella",
     "lockHint": "Pedirla al abrir la app",
     "workspace": "Workspace",
-    "workspaceHint": "El que se abre al iniciar"
+    "workspaceHint": "El que se abre al iniciar",
+    "defaultWorkspace": "Por defecto"
+  },
+  "backup": {
+    "title": "Backup",
+    "rowHint": "Subir una carpeta del teléfono a Keep",
+    "folder": "Carpeta de backup",
+    "none": "Ninguna seleccionada",
+    "select": "Seleccionar",
+    "destination": "Se sube a {{workspace}}, en la carpeta {{folder}}",
+    "enable": "Activar backup",
+    "now": "Hacer backup ahora",
+    "running": "Subiendo {{done}} de {{total}}",
+    "idle": "Último backup: {{when}} · subidos: {{count}}",
+    "failed": "El backup del {{when}} no se completó. Revisá la conexión y probá de nuevo.",
+    "hint": "Sube solo en un sentido: borrar en el teléfono no borra en Keep. En segundo plano Android decide cuándo corre (como mínimo cada 15 minutos).",
+    "free": "Liberar espacio",
+    "freeHint": "Borrar del teléfono lo que ya está en Keep",
+    "checking": "Revisando qué está en Keep…",
+    "nothing": "No hay nada para liberar",
+    "checkFailed": "No se pudo verificar con Keep. No se borró nada.",
+    "freeTitle": "¿Borrar del teléfono?",
+    "freeBody_one": "Se va a borrar {{count}} archivo ({{size}}) que ya está en Keep. No va a la papelera del teléfono.",
+    "freeBody_other": "Se van a borrar {{count}} archivos ({{size}}) que ya están en Keep. No van a la papelera del teléfono.",
+    "freeConfirm": "Borrar",
+    "freed": "Liberados {{size}}",
+    "deleteFailed": "No se pudieron borrar todos los archivos",
+    "never": "Todavía no se hizo ningún backup",
+    "wifiOnly": "Solo con WiFi",
+    "waiting": "Backup esperando WiFi",
+    "on": "Activado: {{folder}}",
+    "bannerRunning": "Backup: subiendo {{done}} de {{total}}",
+    "bannerFailed": "El último backup no se completó",
+    "bannerRejected_one": "{{count}} archivo sin subir al backup",
+    "bannerRejected_other": "{{count}} archivos sin subir al backup",
+    "reason": {
+      "type": "Keep no admite videos ni SVG",
+      "size": "Supera el tamaño máximo del servidor",
+      "unknown": "El servidor lo rechazó",
+      "name": "Ya hay un archivo con ese nombre en Keep"
+    },
+    "folderHint": "La carpeta que se respalda",
+    "selected": "Elegida: {{folder}}",
+    "total": "Total",
+    "totalHint": "Todos los archivos de la carpeta",
+    "done": "Subidos",
+    "doneHint": "Archivos que ya están en Keep",
+    "remaining": "Faltan",
+    "remainingHint": "Archivos que todavía no se subieron",
+    "details": "Ver detalle",
+    "pending": "Pendiente de subir",
+    "files_one": "archivo",
+    "files_other": "archivos"
   }
 }

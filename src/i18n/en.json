@@ -68,7 +68,9 @@
     "pending_other": "{{count}} files not uploaded to {{folder}}",
     "openWeb": "Open Keep in the browser",
     "greeting": "Hello, {{name}}",
-    "loading": "Loading"
+    "loading": "Loading",
+    "backedUp": "Backed up from this phone",
+    "deleteTitle": "Delete \"{{name}}\"?"
   },
   "errors": {
     "network": "Cannot reach the server. Check your network.",
@@ -81,7 +83,8 @@
     "open": "Open menu",
     "workspace": "Workspace",
     "appearance": "Appearance",
-    "darkMode": "Dark mode"
+    "darkMode": "Dark mode",
+    "defaultWorkspace": "Personal"
   },
   "lock": {
     "title": "Keep is locked",
@@ -103,6 +106,58 @@
     "lock": "Biometric lock",
     "lockHint": "Ask for it when the app opens",
     "workspace": "Workspace",
-    "workspaceHint": "The one that opens on start"
+    "workspaceHint": "The one that opens on start",
+    "defaultWorkspace": "Default"
+  },
+  "backup": {
+    "title": "Backup",
+    "rowHint": "Upload a phone folder to Keep",
+    "folder": "Backup folder",
+    "none": "None selected",
+    "select": "Select",
+    "destination": "Uploads to {{workspace}}, in the {{folder}} folder",
+    "enable": "Enable backup",
+    "now": "Back up now",
+    "running": "Uploading {{done}} of {{total}}",
+    "idle": "Last backup: {{when}} · uploaded: {{count}}",
+    "failed": "The backup on {{when}} did not finish. Check the connection and try again.",
+    "hint": "One way only: deleting on the phone does not delete in Keep. In the background Android decides when it runs (at least 15 minutes apart).",
+    "free": "Free up space",
+    "freeHint": "Delete from the phone what is already in Keep",
+    "checking": "Checking what is in Keep…",
+    "nothing": "Nothing to free up",
+    "checkFailed": "Could not check with Keep. Nothing was deleted.",
+    "freeTitle": "Delete from the phone?",
+    "freeBody_one": "{{count}} file ({{size}}) already in Keep will be deleted. It does not go to the phone trash.",
+    "freeBody_other": "{{count}} files ({{size}}) already in Keep will be deleted. They do not go to the phone trash.",
+    "freeConfirm": "Delete",
+    "freed": "Freed {{size}}",
+    "deleteFailed": "Not every file could be deleted",
+    "never": "No backup has run yet",
+    "wifiOnly": "WiFi only",
+    "waiting": "Backup waiting for WiFi",
+    "on": "On: {{folder}}",
+    "bannerRunning": "Backup: uploading {{done}} of {{total}}",
+    "bannerFailed": "The last backup did not finish",
+    "bannerRejected_one": "{{count}} file not backed up",
+    "bannerRejected_other": "{{count}} files not backed up",
+    "reason": {
+      "type": "Keep does not accept videos or SVG",
+      "size": "Over the server size limit",
+      "unknown": "The server rejected it",
+      "name": "Keep already has a file with that name"
+    },
+    "folderHint": "The folder to be backed up",
+    "selected": "Selected: {{folder}}",
+    "total": "Total",
+    "totalHint": "All files in the folder",
+    "done": "Backed up",
+    "doneHint": "Files already in Keep",
+    "remaining": "Remaining",
+    "remainingHint": "Files not backed up yet",
+    "details": "View details",
+    "pending": "Waiting to upload",
+    "files_one": "file",
+    "files_other": "files"
   }
 }

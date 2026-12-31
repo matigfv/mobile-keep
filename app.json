@@ -57,7 +57,8 @@
         {
           "faceIDPermission": "Allow Keep to use Face ID to unlock."
         }
-      ]
+      ],
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,
