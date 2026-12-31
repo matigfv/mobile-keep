@@ -29,6 +29,7 @@
     "expo-share-intent": "8.0.1",
     "expo-sharing": "~57.0.27",
     "expo-splash-screen": "~57.0.12",
+    "expo-system-ui": "~57.0.4",
     "expo-web-browser": "~57.0.3",
     "i18next": "^26.3.6",
     "react": "19.2.3",

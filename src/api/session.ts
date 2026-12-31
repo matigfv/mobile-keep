@@ -4,9 +4,10 @@ import * as SecureStore from "expo-secure-store";
 import type { Server } from "@/api/server";
 
 const TOKENS_KEY = "keep-tokens";
+const CLIENT_ID = "keep-mobile";
 const EXPIRY_BUFFER_MS = 30_000;
 
-export const redirectUri = AuthSession.makeRedirectUri({ scheme: "mobilekeep", path: "redirect" });
+export const redirectUri = AuthSession.makeRedirectUri({ scheme: "keep", path: "redirect" });
 
 type Tokens = { accessToken: string; refreshToken?: string; idToken?: string; expiresAt: number };
 
@@ -36,7 +37,7 @@ export const hasSession = async () => (await loadTokens()) !== null;
 export async function signIn(server: Server): Promise<boolean> {
   const discovery = await AuthSession.fetchDiscoveryAsync(server.issuerUrl);
   const request = new AuthSession.AuthRequest({
-    clientId: server.clientId,
+    clientId: CLIENT_ID,
     redirectUri,
     scopes: [...new Set([...server.scope.split(" ").filter(Boolean), "offline_access"])],
     usePKCE: true,
@@ -48,7 +49,7 @@ export async function signIn(server: Server): Promise<boolean> {
   }
   const response = await AuthSession.exchangeCodeAsync(
     {
-      clientId: server.clientId,
+      clientId: CLIENT_ID,
       code: result.params.code,
       redirectUri,
       extraParams: { code_verifier: request.codeVerifier ?? "" },
@@ -66,7 +67,7 @@ async function refresh(server: Server, tokens: Tokens): Promise<string | null> {
   const discovery = await AuthSession.fetchDiscoveryAsync(server.issuerUrl);
   try {
     const response = await AuthSession.refreshAsync(
-      { clientId: server.clientId, refreshToken: tokens.refreshToken },
+      { clientId: CLIENT_ID, refreshToken: tokens.refreshToken },
       discovery,
     );
     const next = toTokens(response, tokens);

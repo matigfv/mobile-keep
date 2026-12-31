@@ -12,7 +12,7 @@ Mobile app for [Keep](https://github.com/matigfv/api-keep), built with Expo.
 ## Server requirements
 
 1. A Keep server reachable over HTTPS with its initial setup already done.
-2. In your OpenID Connect provider, add `mobilekeep://redirect` to the valid redirect URIs (and post logout redirect URIs) of the Keep client (`fe-keep` by default).
+2. In your OpenID Connect provider, create a public client named `keep-mobile` with the authorization code flow, PKCE (S256) and `keep://redirect` as its redirect URI. The app requests the `offline_access` scope to stay signed in.
 
 ## Run
 

@@ -2,7 +2,7 @@ import * as SecureStore from "expo-secure-store";
 
 const SERVER_KEY = "keep-server-url";
 
-export type OidcSettings = { issuerUrl: string; clientId: string; scope: string };
+export type OidcSettings = { issuerUrl: string; scope: string };
 
 export type Server = OidcSettings & { url: string };
 
