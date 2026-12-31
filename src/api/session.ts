@@ -1,6 +1,7 @@
 import * as AuthSession from "expo-auth-session";
 import * as SecureStore from "expo-secure-store";
 
+import { displayName } from "@/api/jwt";
 import type { Server } from "@/api/server";
 
 const TOKENS_KEY = "keep-tokens";
@@ -33,6 +34,8 @@ const saveTokens = (tokens: Tokens) => SecureStore.setItemAsync(TOKENS_KEY, JSON
 export const clearTokens = () => SecureStore.deleteItemAsync(TOKENS_KEY);
 
 export const hasSession = async () => (await loadTokens()) !== null;
+
+export const userName = async () => displayName((await loadTokens())?.idToken);
 
 export async function signIn(server: Server): Promise<boolean> {
   const discovery = await AuthSession.fetchDiscoveryAsync(server.issuerUrl);

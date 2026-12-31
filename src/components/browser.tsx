@@ -1,121 +1,199 @@
-import { useCallback, useEffect, useState } from "react";
-import { BackHandler, FlatList, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { BackHandler, FlatList, Linking, Platform, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
-import * as Sharing from "expo-sharing";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShareIntent } from "expo-share-intent";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Appbar, Banner, Button, FAB, List, Menu, Portal, Snackbar, Text } from "react-native-paper";
-
 import {
-  downloadFile,
-  getTree,
-  getWorkspaces,
-  SessionExpiredError,
-  uploadFile,
-  type LocalFile,
-  type Workspace,
-} from "@/api/keep";
+  Banner,
+  BottomNavigation,
+  Button,
+  Dialog,
+  FAB,
+  Icon,
+  Menu,
+  Portal,
+  ProgressBar,
+  Searchbar,
+  Snackbar,
+  Text,
+  useTheme,
+} from "react-native-paper";
+
+import { errorKey, SessionExpiredError } from "@/api/errors";
+import { createFolder, deleteNode, renameNode, restoreNode, setFavorite, type LocalFile } from "@/api/keep";
+import { loadPreferences, savePreferences } from "@/api/preferences";
+import { userName } from "@/api/session";
 import type { Server } from "@/api/server";
-import { findNode, formatSize, isFolder, sortNodes, type Node } from "@/api/tree";
+import { findNode, isFolder, pathTo, sortNodes, type Node, type SortOrder } from "@/api/tree";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ImageViewer } from "@/components/image-viewer";
+import { ItemActions } from "@/components/item-actions";
+import { NameDialog } from "@/components/name-dialog";
+import { NodeRow } from "@/components/node-row";
+import { PressableScale } from "@/components/pressable-scale";
+import { openLocalFile, shareLocalFile } from "@/components/open-file";
+import { Avatar, HeaderButton, ScreenHeader } from "@/components/screen-header";
+import { SettingsScreen } from "@/components/settings-screen";
+import { SidePanel } from "@/components/side-panel";
+import { SkeletonList } from "@/components/skeleton-list";
+import { useListing, type Section } from "@/components/use-listing";
+import { useSearch } from "@/components/use-search";
+import { useTransfers } from "@/components/use-transfers";
 
 type Props = { server: Server; onSignOut: () => void };
 
+type Row = { node: Node; subtitle?: string };
+
+type Preview = { uri: string; name: string; mimeType: string | null };
+
+type Notice = { text: string; action?: { label: string; onPress: () => void } };
+
+type Naming = { node: Node | null };
+
+const BAR_HEIGHT = 80;
+
+const SECTIONS = [
+  { key: "files", icon: "folder" },
+  { key: "recent", icon: "clock-outline" },
+  { key: "favorites", icon: "star" },
+] as const;
+
 export function Browser({ server, onSignOut }: Props) {
-  const { t } = useTranslation();
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [workspaceId, setWorkspaceId] = useState<number | null>(null);
-  const [tree, setTree] = useState<Node[]>([]);
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const [section, setSection] = useState<Section>("files");
   const [path, setPath] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [version, setVersion] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+  const [sort, setSort] = useState<SortOrder>("name");
+  const [selected, setSelected] = useState<Node | null>(null);
+  const [naming, setNaming] = useState<Naming | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [menu, setMenu] = useState<"add" | "sort" | null>(null);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [draggingPanel, setDraggingPanel] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [fabHiddenAt, setFabHiddenAt] = useState<string | null>(null);
+  const scrollOffset = useRef(0);
+  const [name, setName] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
+  const listing = useListing(server, section, onSignOut);
+  const search = useSearch(server, listing.workspaceId, query ?? "", onSignOut);
+  const { tree, workspaces, workspaceId } = listing;
 
+  const searching = query !== null && query.trim() !== "";
   const openId = path.at(-1);
   const folder = openId ? findNode(tree, openId) : null;
-  const nodes = sortNodes(folder ? (folder.children ?? []) : tree);
   const workspace = workspaces.find((w) => w.workspaceId === workspaceId);
+  const busy = searching ? search.searching : listing.loading;
+  const listKey = `${section}/${openId ?? ""}`;
+  const failure = searching ? search.error : listing.error;
+
+  const rows: Row[] = searching
+    ? search.results.flatMap((result) => {
+        const node = findNode(tree, result.id);
+        return node ? [{ node, subtitle: result.path.join(" / ") || undefined }] : [];
+      })
+    : folder
+      ? sortNodes(folder.children ?? [], sort).map((node) => ({ node }))
+      : section === "files"
+        ? sortNodes(tree, sort).map((node) => ({ node }))
+        : listing.extraNodes.map((node) => ({ node: findNode(tree, node.id) ?? node }));
+
   const shared: LocalFile[] = (hasShareIntent ? (shareIntent.files ?? []) : []).map((file) => ({
     uri: file.path.startsWith("/") ? `file://${file.path}` : file.path,
     name: file.fileName,
     mimeType: file.mimeType,
   }));
 
-  const report = useCallback(
-    (error: unknown, fallback: string) => {
-      if (error instanceof SessionExpiredError) onSignOut();
-      else setMessage(fallback);
-    },
-    [onSignOut],
-  );
+  const folderName = folder?.name ?? workspace?.workspaceName ?? "Keep";
+  const stale = failure !== null && rows.length > 0;
 
   useEffect(() => {
-    let active = true;
-    void (async () => {
-      try {
-        const list = await getWorkspaces(server);
-        const current =
-          list.find((w) => w.workspaceId === selectedId) ?? list.find((w) => w.metadata.isDefault) ?? list[0];
-        const nextTree = current ? await getTree(server, current.workspaceId) : [];
-        if (!active) return;
-        setWorkspaces(list);
-        setWorkspaceId(current?.workspaceId ?? null);
-        setTree(nextTree);
-        setFailed(false);
-      } catch (error) {
-        if (!active) return;
-        if (error instanceof SessionExpiredError) onSignOut();
-        else setFailed(true);
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [server, selectedId, version, onSignOut]);
+    void loadPreferences().then((preferences) => preferences.sort && setSort(preferences.sort));
+  }, []);
+
+  useEffect(() => {
+    void userName().then(setName);
+  }, []);
+
+  const today = new Date().toLocaleDateString(i18n.language, { weekday: "long", day: "numeric", month: "long" });
+  const greeting = name ? t("browser.greeting", { name: name.split(" ")[0] }) : "Keep";
+
+  const emptyMessage = () => {
+    if (workspaces.length === 0) return "browser.noWorkspace";
+    if (searching) return "browser.noResults";
+    if (!folder && section === "recent") return "browser.noRecent";
+    if (!folder && section === "favorites") return "browser.noFavorites";
+    return "browser.empty";
+  };
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (path.length === 0) return false;
-      setPath((current) => current.slice(0, -1));
+      if (settingsOpen) setSettingsOpen(false);
+      else if (panelOpen) setPanelOpen(false);
+      else if (query !== null) setQuery(null);
+      else if (path.length > 0) setPath((current) => current.slice(0, -1));
+      else if (section !== "files") setSection("files");
+      else return false;
       return true;
     });
     return () => subscription.remove();
-  }, [path]);
+  }, [settingsOpen, panelOpen, path, query, section]);
 
-  const reload = () => {
-    setLoading(true);
-    setVersion((current) => current + 1);
+  const report = (error: unknown, fallback?: string) => {
+    if (error instanceof SessionExpiredError) onSignOut();
+    else setNotice({ text: fallback ? `${fallback}. ${t(errorKey(error))}` : t(errorKey(error)) });
   };
 
-  const upload = async (files: LocalFile[]) => {
+  const transfers = useTransfers(
+    server,
+    (destination) => setNotice({ text: t("browser.uploadedTo", { folder: destination }) }),
+    (error, name) => report(error, t("browser.uploadFailed", { name })),
+    (error) => report(error, t("browser.openFailed")),
+    listing.reload,
+  );
+  const { upload, openingId, failed: failedUpload } = transfers;
+
+  const send = async (files: LocalFile[]) => {
     if (!workspaceId) return;
-    setUploading(true);
-    let current = "";
+    await transfers.send(files, { workspaceId, folderId: folder?.id ?? null, folder: folderName });
+  };
+
+  const change = async (run: () => Promise<unknown>, done?: Notice) => {
+    setSelected(null);
+    setNaming(null);
     try {
-      for (const file of files) {
-        current = file.name;
-        await uploadFile(server, file, workspaceId, folder?.id ?? null);
-      }
-      setMessage(t("browser.uploaded"));
+      await run();
+      if (done) setNotice(done);
     } catch (error) {
-      report(error, t("browser.uploadFailed", { name: current }));
+      report(error);
     } finally {
-      setUploading(false);
-      reload();
+      listing.reload();
     }
+  };
+
+  const remove = (node: Node) =>
+    change(() => deleteNode(server, node.id), {
+      text: t("browser.deleted", { name: node.name }),
+      action: { label: t("browser.undo"), onPress: () => void change(() => restoreNode(server, node.id)) },
+    });
+
+  const saveName = (name: string) => {
+    const node = naming?.node;
+    if (node) void change(() => renameNode(server, node.id, name));
+    else if (workspaceId) void change(() => createFolder(server, workspaceId, folder?.id ?? null, name));
   };
 
   const pickDocument = async () => {
     const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true });
-    if (!result.canceled) await upload(result.assets.map((a) => ({ uri: a.uri, name: a.name, mimeType: a.mimeType })));
+    if (!result.canceled) await send(result.assets.map((a) => ({ uri: a.uri, name: a.name, mimeType: a.mimeType })));
   };
 
   const pickImage = async (source: "camera" | "gallery") => {
@@ -125,7 +203,7 @@ export function Browser({ server, onSignOut }: Props) {
         ? await ImagePicker.launchCameraAsync({ quality: 1 })
         : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images", "videos"], allowsMultipleSelection: true });
     if (result.canceled) return;
-    await upload(
+    await send(
       result.assets.map((a) => ({
         uri: a.uri,
         name: a.fileName ?? a.uri.split("/").at(-1) ?? "photo.jpg",
@@ -134,47 +212,125 @@ export function Browser({ server, onSignOut }: Props) {
     );
   };
 
-  const open = async (node: Node) => {
+  const addActions = [
+    { icon: "file-upload-outline", label: t("browser.file"), onPress: () => void pickDocument() },
+    { icon: "image-outline", label: t("browser.gallery"), onPress: () => void pickImage("gallery") },
+    { icon: "camera-outline", label: t("browser.camera"), onPress: () => void pickImage("camera") },
+    { icon: "folder-plus-outline", label: t("browser.newFolder"), onPress: () => setNaming({ node: null }) },
+  ];
+
+  const open = (node: Node) => {
     if (isFolder(node)) {
-      setPath((current) => [...current, node.id]);
+      setPath(pathTo(tree, node.id));
+      setQuery(null);
       return;
     }
-    try {
-      const file = await downloadFile(server, node);
-      await Sharing.shareAsync(file.uri, { mimeType: node.metadata.contentType ?? undefined });
-    } catch (error) {
-      report(error, t("browser.openFailed"));
-    }
+    const mimeType = node.metadata.contentType;
+    void transfers.download(node, (uri) =>
+      mimeType?.startsWith("image/") ? setPreview({ uri, name: node.name, mimeType }) : openLocalFile(uri, mimeType),
+    );
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <Appbar.Header statusBarHeight={0}>
-        {folder && (
-          <Appbar.BackAction accessibilityLabel={t("browser.back")} onPress={() => setPath(path.slice(0, -1))} />
-        )}
-        <Appbar.Content title={folder?.name ?? workspace?.workspaceName ?? "Keep"} />
-        <Menu
-          visible={menuOpen}
-          onDismiss={() => setMenuOpen(false)}
-          anchor={<Appbar.Action icon="dots-vertical" onPress={() => setMenuOpen(true)} />}
-        >
-          {workspaces.map((w) => (
-            <Menu.Item
-              key={w.workspaceId}
-              leadingIcon={w.workspaceId === workspaceId ? "check" : "folder-account"}
-              title={w.workspaceName}
-              onPress={() => {
-                setMenuOpen(false);
-                setPath([]);
-                setLoading(true);
-                setSelectedId(w.workspaceId);
-              }}
-            />
-          ))}
-          <Menu.Item leadingIcon="logout" title={t("browser.logout")} onPress={onSignOut} />
-        </Menu>
-      </Appbar.Header>
+    <SidePanel
+      visible={panelOpen}
+      onOpen={() => setPanelOpen(true)}
+      onDrag={setDraggingPanel}
+      name={name}
+      host={server.url.replace(/^https?:\/\//, "")}
+      workspaces={workspaces}
+      workspaceId={workspaceId}
+      onClose={() => setPanelOpen(false)}
+      onSelectWorkspace={(id) => {
+        setPanelOpen(false);
+        setPath([]);
+        listing.selectWorkspace(id);
+      }}
+      onSettings={() => {
+        setPanelOpen(false);
+        setSettingsOpen(true);
+      }}
+      onSignOut={() => {
+        setPanelOpen(false);
+        setConfirmingSignOut(true);
+      }}
+    >
+      {query !== null ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
+          <HeaderButton icon="arrow-back" label={t("browser.closeSearch")} onPress={() => setQuery(null)} />
+          <Searchbar
+            autoFocus
+            placeholder={t("browser.search")}
+            value={query}
+            onChangeText={setQuery}
+            style={{ flex: 1 }}
+          />
+        </View>
+      ) : (
+        <Animated.View entering={FadeInDown.duration(400)}>
+          <ScreenHeader
+            title={folder?.name ?? greeting}
+            subtitle={folder ? undefined : today.charAt(0).toUpperCase() + today.slice(1)}
+            leading={
+              folder ? (
+                <HeaderButton icon="arrow-back" label={t("browser.back")} onPress={() => setPath(path.slice(0, -1))} />
+              ) : (
+                <PressableScale accessibilityLabel={t("panel.open")} onPress={() => setPanelOpen(true)}>
+                  <Avatar name={name || "Keep"} />
+                </PressableScale>
+              )
+            }
+          >
+            <HeaderButton icon="search-outline" label={t("browser.search")} onPress={() => setQuery("")} />
+            <HeaderButton icon="settings-outline" label={t("settings.title")} onPress={() => setSettingsOpen(true)} />
+            <Menu
+              visible={menu === "sort"}
+              onDismiss={() => setMenu(null)}
+              anchor={<HeaderButton icon="swap-vertical" label={t("browser.sort")} onPress={() => setMenu("sort")} />}
+            >
+              {(["name", "date", "size"] as const).map((order) => (
+                <Menu.Item
+                  key={order}
+                  leadingIcon={sort === order ? "check" : undefined}
+                  title={t(`browser.sortBy.${order}`)}
+                  onPress={() => {
+                    setMenu(null);
+                    setSort(order);
+                    void savePreferences({ sort: order });
+                  }}
+                />
+              ))}
+            </Menu>
+            {Platform.OS === "ios" && (
+              <Menu
+                visible={menu === "add"}
+                onDismiss={() => setMenu(null)}
+                anchor={<HeaderButton icon="add" label={t("browser.upload")} onPress={() => setMenu("add")} />}
+              >
+                {addActions.map((action) => (
+                  <Menu.Item
+                    key={action.icon}
+                    leadingIcon={action.icon}
+                    title={action.label}
+                    onPress={() => {
+                      setMenu(null);
+                      action.onPress();
+                    }}
+                  />
+                ))}
+              </Menu>
+            )}
+          </ScreenHeader>
+        </Animated.View>
+      )}
+
+      {query === null && folder && (
+        <Breadcrumbs
+          root={workspace?.workspaceName ?? "Keep"}
+          names={path.map((id) => findNode(tree, id)?.name ?? "")}
+          onJump={(depth) => setPath(path.slice(0, depth))}
+        />
+      )}
 
       {shared.length > 0 && (
         <Banner
@@ -183,75 +339,212 @@ export function Browser({ server, onSignOut }: Props) {
             { label: t("browser.cancel"), onPress: () => resetShareIntent() },
             {
               label: t("browser.uploadHere"),
-              disabled: uploading || !workspaceId,
-              onPress: () => void upload(shared).then(() => resetShareIntent()),
+              disabled: upload !== null || !workspaceId,
+              onPress: () => void send(shared).then(() => resetShareIntent()),
             },
           ]}
         >
-          {t("browser.shared", { count: shared.length })}
+          {t("browser.shared", { count: shared.length, folder: folderName })}
         </Banner>
       )}
 
-      {uploading && (
-        <View style={{ flexDirection: "row", gap: 8, padding: 12 }}>
-          <ActivityIndicator size="small" />
-          <Text>{t("browser.uploading")}</Text>
+      {upload && (
+        <View style={{ paddingHorizontal: 16, paddingVertical: 8, gap: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text numberOfLines={2} style={{ flex: 1 }}>
+              {t("browser.uploadingFile", upload)}
+            </Text>
+            <Button compact onPress={transfers.cancelUpload}>
+              {t("browser.cancel")}
+            </Button>
+          </View>
+          <ProgressBar progress={(upload.current - 1 + upload.fraction) / upload.total} />
         </View>
       )}
 
-      {failed ? (
+      {failedUpload && (
+        <Banner
+          visible
+          icon="upload-off"
+          actions={[
+            { label: t("browser.discard"), onPress: transfers.dismissFailed },
+            { label: t("browser.retry"), onPress: () => transfers.retry() },
+          ]}
+        >
+          {t("browser.pending", { count: failedUpload.files.length, folder: failedUpload.destination.folder })}
+        </Banner>
+      )}
+
+      {stale && (
+        <Banner visible icon="cloud-alert" actions={[{ label: t("browser.retry"), onPress: listing.reload }]}>
+          {t(failure)}
+        </Banner>
+      )}
+
+      {failure && !stale ? (
         <View style={{ padding: 24, gap: 12, alignItems: "center" }}>
-          <Text>{t("browser.loadFailed")}</Text>
-          <Button mode="contained" onPress={reload}>
+          <Icon source="cloud-alert" size={48} color={theme.colors.error} />
+          <Text style={{ textAlign: "center" }}>{t(failure)}</Text>
+          <Button mode="contained" onPress={listing.reload}>
             {t("browser.retry")}
           </Button>
         </View>
+      ) : busy && rows.length === 0 ? (
+        <SkeletonList label={t("browser.loading")} />
       ) : (
         <FlatList
-          data={nodes}
-          keyExtractor={(node) => node.id}
-          refreshing={loading}
-          onRefresh={reload}
+          data={rows}
+          onScroll={({ nativeEvent }) => {
+            const offset = nativeEvent.contentOffset.y;
+            const moved = offset - scrollOffset.current;
+            scrollOffset.current = offset;
+            if (moved > 8 && offset > 40) setFabHiddenAt(listKey);
+            else if (moved < -8) setFabHiddenAt(null);
+          }}
+          keyExtractor={(row) => row.node.id}
+          refreshing={busy}
+          onRefresh={listing.reload}
+          keyboardShouldPersistTaps="handled"
+          style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: 96 }}
           ListEmptyComponent={
-            loading ? null : (
-              <Text style={{ padding: 24, textAlign: "center" }}>
-                {t(workspaces.length === 0 ? "browser.noWorkspace" : "browser.empty")}
-              </Text>
+            busy ? null : (
+              <View style={{ padding: 32, gap: 12, alignItems: "center" }}>
+                <Icon source="folder-open-outline" size={64} color={theme.colors.outline} />
+                <Text style={{ textAlign: "center" }}>{t(emptyMessage())}</Text>
+                {workspaces.length === 0 && (
+                  <Button mode="contained" icon="open-in-new" onPress={() => void Linking.openURL(server.url)}>
+                    {t("browser.openWeb")}
+                  </Button>
+                )}
+                {!searching && section === "files" && workspaceId !== null && (
+                  <Button mode="contained-tonal" icon="upload" onPress={() => void pickDocument()}>
+                    {t("browser.upload")}
+                  </Button>
+                )}
+              </View>
             )
           }
-          renderItem={({ item }) => (
-            <List.Item
-              title={item.name}
-              titleNumberOfLines={2}
-              description={isFolder(item) ? undefined : formatSize(item.metadata.size)}
-              left={(props) => <List.Icon {...props} icon={isFolder(item) ? "folder" : "file-outline"} />}
-              onPress={() => void open(item)}
+          renderItem={({ item, index }) => (
+            <NodeRow
+              index={index}
+              onRename={() => setNaming({ node: item.node })}
+              onDelete={() => void remove(item.node)}
+              server={server}
+              node={item.node}
+              subtitle={item.subtitle}
+              busy={openingId === item.node.id}
+              onPress={() => open(item.node)}
+              onMore={() => setSelected(item.node)}
+              onCancel={transfers.cancelDownload}
             />
           )}
         />
       )}
 
-      {workspaceId !== null && (
+      {query === null && (
+        <BottomNavigation.Bar
+          navigationState={{
+            index: SECTIONS.findIndex((item) => item.key === section),
+            routes: SECTIONS.map((item) => ({ key: item.key, focusedIcon: item.icon, title: t(`browser.${item.key}`) })),
+          }}
+          safeAreaInsets={{ bottom: 0 }}
+          style={{ backgroundColor: theme.colors.background }}
+          activeColor={theme.colors.onSurface}
+          inactiveColor={theme.colors.onSurfaceVariant}
+          onTabPress={({ route }) => {
+            setPath([]);
+            setSection(route.key as Section);
+          }}
+        />
+      )}
+
+      {Platform.OS !== "ios" && workspaceId !== null && query === null && !panelOpen && !draggingPanel && !settingsOpen && (
         <Portal>
           <FAB.Group
-            visible
+            visible={fabHiddenAt !== listKey}
             open={addOpen}
             icon={addOpen ? "close" : "plus"}
             accessibilityLabel={t("browser.upload")}
             onStateChange={({ open: next }) => setAddOpen(next)}
-            actions={[
-              { icon: "file-upload-outline", label: t("browser.file"), onPress: () => void pickDocument() },
-              { icon: "image-outline", label: t("browser.gallery"), onPress: () => void pickImage("gallery") },
-              { icon: "camera-outline", label: t("browser.camera"), onPress: () => void pickImage("camera") },
-            ]}
+            actions={addActions}
+            style={{ paddingBottom: BAR_HEIGHT + insets.bottom }}
           />
         </Portal>
       )}
 
-      <Snackbar visible={message !== ""} onDismiss={() => setMessage("")} duration={4000}>
-        {message}
+      {settingsOpen && (
+        <SettingsScreen
+          name={name}
+          host={server.url.replace(/^https?:\/\//, "")}
+          workspaces={workspaces}
+          workspaceId={workspaceId}
+          onSelectWorkspace={(id) => {
+            setPath([]);
+            listing.selectWorkspace(id);
+          }}
+          onSignOut={() => {
+            setSettingsOpen(false);
+            setConfirmingSignOut(true);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      <ImageViewer
+        image={preview}
+        onClose={() => setPreview(null)}
+        onShare={() => preview && void shareLocalFile(preview.uri, preview.mimeType)}
+      />
+
+      <Portal>
+        <Dialog visible={confirmingSignOut} onDismiss={() => setConfirmingSignOut(false)}>
+          <Dialog.Title>{t("browser.logoutTitle")}</Dialog.Title>
+          <Dialog.Content>
+            <Text>{t("browser.logoutBody")}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setConfirmingSignOut(false)}>{t("browser.cancel")}</Button>
+            <Button onPress={onSignOut}>{t("browser.logout")}</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
+
+      {selected && (
+        <ItemActions
+          node={selected}
+          onDismiss={() => setSelected(null)}
+          onShare={() => {
+            setSelected(null);
+            void transfers.download(selected, (uri) => shareLocalFile(uri, selected.metadata.contentType));
+          }}
+          onFavorite={() => void change(() => setFavorite(server, selected.id, !selected.metadata.favorite))}
+          onRename={() => {
+            setSelected(null);
+            setNaming({ node: selected });
+          }}
+          onDelete={() => void remove(selected)}
+        />
+      )}
+
+      {naming && (
+        <NameDialog
+          title={t(naming.node ? "browser.rename" : "browser.newFolder")}
+          initial={naming.node?.name ?? ""}
+          onCancel={() => setNaming(null)}
+          onSubmit={saveName}
+        />
+      )}
+
+      <Snackbar
+        visible={notice !== null}
+        onDismiss={() => setNotice(null)}
+        duration={6000}
+        wrapperStyle={{ bottom: query === null ? BAR_HEIGHT : 0 }}
+        action={notice?.action}
+      >
+        {notice?.text ?? ""}
       </Snackbar>
-    </View>
+    </SidePanel>
   );
 }

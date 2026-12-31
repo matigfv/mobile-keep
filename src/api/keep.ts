@@ -1,10 +1,9 @@
 import { Directory, File, Paths, UploadType } from "expo-file-system";
 
+import { HttpError, SessionExpiredError } from "@/api/errors";
 import type { Server } from "@/api/server";
 import { getAccessToken } from "@/api/session";
 import { safeFileName, type Node } from "@/api/tree";
-
-export class SessionExpiredError extends Error {}
 
 export type Workspace = { workspaceId: number; workspaceName: string; metadata: { isDefault: boolean } };
 
@@ -16,15 +15,37 @@ async function authorization(server: Server, forceRefresh = false) {
   return { Authorization: `Bearer ${token}` };
 }
 
-async function get<T>(server: Server, path: string): Promise<T> {
-  let response = await fetch(`${server.url}/v1${path}`, { headers: await authorization(server) });
-  if (response.status === 401) {
-    response = await fetch(`${server.url}/v1${path}`, { headers: await authorization(server, true) });
-  }
+async function request(server: Server, path: string, method = "GET", body?: object) {
+  const send = async (forceRefresh: boolean) =>
+    fetch(`${server.url}/v1${path}`, {
+      method,
+      headers: {
+        ...(await authorization(server, forceRefresh)),
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  let response = await send(false);
+  if (response.status === 401) response = await send(true);
   if (response.status === 401) throw new SessionExpiredError();
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return (await response.json()) as T;
+  if (!response.ok) throw new HttpError(response.status);
+  return response;
 }
+
+const get = async <T>(server: Server, path: string): Promise<T> => (await request(server, path)).json() as Promise<T>;
+
+export const createFolder = (server: Server, workspaceId: number, parentId: string | null, name: string) =>
+  request(server, "/folders", "POST", { workspaceId, parentId: parentId ? Number(parentId) : null, name });
+
+export const renameNode = (server: Server, id: string, name: string) =>
+  request(server, `/folders/${id}`, "PATCH", { name });
+
+export const setFavorite = (server: Server, id: string, favorite: boolean) =>
+  request(server, `/folders/${id}/favorite`, "PATCH", { favorite });
+
+export const deleteNode = (server: Server, id: string) => request(server, `/folders/${id}`, "DELETE");
+
+export const restoreNode = (server: Server, id: string) => request(server, `/folders/${id}/restore`, "POST");
 
 export const getWorkspaces = (server: Server) => get<Workspace[]>(server, "/workspace");
 
@@ -32,6 +53,22 @@ export async function getTree(server: Server, workspaceId: number) {
   const root = await get<Node>(server, `/folders/tree?workspaceId=${workspaceId}`);
   return root.children ?? [];
 }
+
+export const getRecent = (server: Server, workspaceId: number) =>
+  get<Node[]>(server, `/folders/recent?workspaceId=${workspaceId}`);
+
+export const getFavorites = (server: Server, workspaceId: number) =>
+  get<Node[]>(server, `/folders/favorites?workspaceId=${workspaceId}`);
+
+export type SearchResult = { id: string; name: string; type: "FILE" | "FOLDER"; path: string[] };
+
+export const searchFiles = (server: Server, workspaceId: number, query: string) =>
+  get<SearchResult[]>(server, `/folders/search?workspaceId=${workspaceId}&query=${encodeURIComponent(query)}`);
+
+export const thumbnailSource = async (server: Server, id: string) => ({
+  uri: `${server.url}/v1/folders/${id}/thumbnail`,
+  headers: await authorization(server),
+});
 
 function stage(folder: string, name: string) {
   const directory = new Directory(Paths.cache, folder);
@@ -41,7 +78,15 @@ function stage(folder: string, name: string) {
   return file;
 }
 
-export async function uploadFile(server: Server, local: LocalFile, workspaceId: number, parentId: string | null) {
+export type Transfer = { signal: AbortSignal; onProgress: (fraction: number) => void };
+
+export async function uploadFile(
+  server: Server,
+  local: LocalFile,
+  workspaceId: number,
+  parentId: string | null,
+  { signal, onProgress }: Transfer,
+) {
   const staged = stage("upload", local.name);
   await new File(local.uri).copy(staged);
   try {
@@ -51,18 +96,21 @@ export async function uploadFile(server: Server, local: LocalFile, workspaceId: 
       mimeType: local.mimeType,
       parameters: { workspaceId: String(workspaceId), ...(parentId ? { parentId } : {}) },
       headers: await authorization(server),
+      signal,
+      onProgress: ({ bytesSent, totalBytes }) => totalBytes > 0 && onProgress(bytesSent / totalBytes),
     });
     if (result.status === 401) throw new SessionExpiredError();
-    if (result.status >= 300) throw new Error(`HTTP ${result.status}`);
+    if (result.status >= 300) throw new HttpError(result.status);
   } finally {
     staged.delete();
   }
 }
 
-export async function downloadFile(server: Server, node: Node) {
+export async function downloadFile(server: Server, node: Pick<Node, "id" | "name">, signal?: AbortSignal) {
   const destination = stage(`download/${node.id}`, node.name);
   return File.downloadFileAsync(`${server.url}/v1/folders/${node.id}/download`, destination, {
     headers: await authorization(server),
     idempotent: true,
+    signal,
   });
 }

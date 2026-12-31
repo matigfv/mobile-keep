@@ -23,8 +23,8 @@ export function Connect({ onConnected }: { onConnected: (server: Server) => void
       const server = await fetchServer(url);
       await saveServer(server);
       onConnected(server);
-    } catch {
-      setError(t("connect.failed"));
+    } catch (failure) {
+      setError(t(failure instanceof TypeError ? "connect.unreachable" : "connect.failed"));
     } finally {
       setBusy(false);
     }
@@ -33,6 +33,7 @@ export function Connect({ onConnected }: { onConnected: (server: Server) => void
   return (
     <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12 }}>
       <Text variant="headlineSmall">{t("connect.title")}</Text>
+      <Text variant="bodyMedium">{t("connect.help")}</Text>
       <TextInput
         mode="outlined"
         label={t("connect.label")}

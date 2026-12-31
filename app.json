@@ -25,7 +25,11 @@
         {
           "backgroundColor": "#FFFFFF",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 160
+          "imageWidth": 160,
+          "dark": {
+            "backgroundColor": "#101418",
+            "image": "./assets/splash-icon.png"
+          }
         }
       ],
       "expo-secure-store",
@@ -45,6 +49,13 @@
           "androidMultiIntentFilters": [
             "*/*"
           ]
+        }
+      ],
+      "expo-font",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Keep to use Face ID to unlock."
         }
       ]
     ],

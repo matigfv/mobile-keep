@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { useTranslation } from "react-i18next";
 import { Button, HelperText, Text } from "react-native-paper";
@@ -30,8 +30,9 @@ export function Login({ server, onSignedIn, onChangeServer }: Props) {
 
   return (
     <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24, gap: 12 }}>
+      <Image source={require("@/assets/adaptive-icon.png")} style={{ width: 160, height: 160 }} />
       <Text variant="displaySmall">Keep</Text>
-      <Text>{server.url}</Text>
+      <Text variant="bodyMedium">{server.url.replace(/^https?:\/\//, "")}</Text>
       {failed && <HelperText type="error">{t("login.failed")}</HelperText>}
       <Button mode="contained" onPress={login} loading={busy} disabled={busy}>
         {t("login.action")}
