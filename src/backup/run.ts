@@ -6,7 +6,7 @@ import { createFolder, getTree, uploadFile } from "@/api/keep";
 import { loadServer, type Server } from "@/api/server";
 import { hasSession } from "@/api/session";
 import { isFolder, type Node } from "@/api/tree";
-import { allowedOn, deviceName, flatten, folderCounts, pending, rejectionReason, rejections, removable, serverName, unsupported, type LocalEntry } from "@/backup/plan";
+import { allowedOn, deviceName, flatten, folderCounts, pending, rejectionReason, rejections, removable, unsupported, type LocalEntry } from "@/backup/plan";
 import {
   loadBackupConfig,
   loadLedger,
@@ -110,10 +110,8 @@ async function upload(server: Server, config: BackupConfig, retry: boolean, sign
       if (signal.aborted) break;
       if (!(error instanceof HttpError) || error.status >= 500 || error.status === 403) throw error;
       if (error.status === 409) {
-        const twin = flatten(await getTree(server, config.workspaceId)).find(
-          (node) => node.name === serverName(file.name) && node.metadata.size === file.size,
-        );
-        record({ id: twin?.id, duplicate: true });
+        // No id: a clashing name does not prove these bytes are in Keep, so the file is never freed.
+        record({ duplicate: true });
         publish({ done: status.done + 1 });
       } else {
         record({ reason: rejectionReason(error.status, error.detail) });

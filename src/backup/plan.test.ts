@@ -24,8 +24,10 @@ describe("removable", () => {
       "content://trashed.pdf": { size: 10, modified: 1, id: "9" },
       "content://other-size.pdf": { size: 10, modified: 1, id: "2" },
       "content://rejected.mp4": { size: 10, modified: 1 },
+      // A name clash in Keep proves nothing about the bytes, even with an id from an older ledger.
+      "content://twin.pdf": { size: 10, modified: 1, id: "1", duplicate: true },
     };
-    const files = ["kept.pdf", "trashed.pdf", "other-size.pdf", "rejected.mp4", "unknown.pdf"].map((n) => file(n));
+    const files = ["kept.pdf", "trashed.pdf", "other-size.pdf", "rejected.mp4", "unknown.pdf", "twin.pdf"].map((n) => file(n));
     files.push(file("edited.pdf", 10, 2));
     expect(removable(files, ledger, [node("1", 10), node("2", 99)]).map((f) => f.name)).toEqual(["kept.pdf"]);
   });

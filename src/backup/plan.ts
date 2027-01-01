@@ -20,7 +20,7 @@ export function removable(files: LocalEntry[], ledger: Ledger, tree: Node[]) {
   const sizes = new Map(flatten(tree).map((node) => [String(node.id), node.metadata.size]));
   return files.filter((file) => {
     const entry = ledger[file.uri];
-    return unchanged(file, entry) && entry.id !== undefined && sizes.get(entry.id) === file.size;
+    return unchanged(file, entry) && !entry.duplicate && entry.id !== undefined && sizes.get(entry.id) === file.size;
   });
 }
 
