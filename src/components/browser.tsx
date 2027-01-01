@@ -498,7 +498,6 @@ export function Browser({ server, onSignOut }: Props) {
           renderItem={({ item, index }) => (
             <NodeRow
               index={index}
-              backedUp={backup.uploaded.has(String(item.node.id))}
               onRename={() => setNaming({ node: item.node })}
               onDelete={() => void remove(item.node)}
               server={server}

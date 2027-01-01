@@ -146,13 +146,6 @@ export async function runBackup({ retry = false } = {}) {
   }
 }
 
-export async function uploadedIds(server: string) {
-  const config = await loadBackupConfig();
-  if (config?.serverUrl !== server) return new Set<string>();
-  const ledger = await loadLedger(`${server}|${config.workspaceId}|${config.folderUri}`);
-  return new Set(Object.values(ledger).flatMap((entry) => (entry.id ? [entry.id] : [])));
-}
-
 export async function countFolder(config: BackupConfig) {
   const ledger = await loadLedger(`${config.serverUrl}|${config.workspaceId}|${config.folderUri}`);
   return folderCounts(scan(new Directory(config.folderUri)), ledger);

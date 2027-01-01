@@ -69,7 +69,7 @@
     "openWeb": "Abrir Keep en el navegador",
     "greeting": "Hola, {{name}}",
     "loading": "Cargando",
-    "backedUp": "Subido desde este teléfono",
+    "backedUp": "En Keep",
     "deleteTitle": "¿Eliminar \"{{name}}\"?"
   },
   "errors": {
@@ -152,7 +152,7 @@
     "total": "Total",
     "totalHint": "Todos los archivos de la carpeta",
     "done": "Subidos",
-    "doneHint": "Archivos que ya están en Keep",
+    "doneHint": "Archivos de esta carpeta que ya están en Keep",
     "remaining": "Faltan",
     "remainingHint": "Archivos que todavía no se subieron",
     "details": "Ver detalle",

@@ -24,7 +24,6 @@ type Props = {
   onMore: () => void;
   onCancel: () => void;
   index: number;
-  backedUp: boolean;
   onRename: () => void;
   onDelete: () => void;
 };
@@ -80,7 +79,7 @@ function SwipeAction({ icon, label, background, color, onPress }: ActionProps) {
 }
 
 export function NodeRow(props: Props) {
-  const { server, node, subtitle, busy, index, backedUp, onPress, onMore, onCancel, onRename, onDelete } = props;
+  const { server, node, subtitle, busy, index, onPress, onMore, onCancel, onRename, onDelete } = props;
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const details = isFolder(node)
@@ -114,7 +113,7 @@ export function NodeRow(props: Props) {
         }
         return (
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            {backedUp && (
+            {!isFolder(node) && (
               <View accessible accessibilityLabel={t("browser.backedUp")}>
                 <Icon source="cloud-check-outline" size={18} color={theme.colors.primary} />
               </View>
@@ -186,7 +185,7 @@ export function NodeRow(props: Props) {
           />
         )}
       >
-        <PressableScale subtle hitSlop={0} onPress={onPress} onLongPress={onMore} accessibilityLabel={backedUp ? `${node.name}, ${t("browser.backedUp")}` : node.name}>
+        <PressableScale subtle hitSlop={0} onPress={onPress} onLongPress={onMore} accessibilityLabel={isFolder(node) ? node.name : `${node.name}, ${t("browser.backedUp")}`}>
           {row}
         </PressableScale>
       </ReanimatedSwipeable>

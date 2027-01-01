@@ -69,7 +69,7 @@
     "openWeb": "Open Keep in the browser",
     "greeting": "Hello, {{name}}",
     "loading": "Loading",
-    "backedUp": "Backed up from this phone",
+    "backedUp": "In Keep",
     "deleteTitle": "Delete \"{{name}}\"?"
   },
   "errors": {
@@ -152,7 +152,7 @@
     "total": "Total",
     "totalHint": "All files in the folder",
     "done": "Backed up",
-    "doneHint": "Files already in Keep",
+    "doneHint": "Files from this folder already in Keep",
     "remaining": "Remaining",
     "remainingHint": "Files not backed up yet",
     "details": "View details",
