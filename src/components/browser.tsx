@@ -22,7 +22,7 @@ import {
 } from "react-native-paper";
 
 import { errorKey, SessionExpiredError } from "@/api/errors";
-import { createFolder, deleteNode, renameNode, restoreNode, setFavorite, type LocalFile } from "@/api/keep";
+import { createFolder, deleteNode, renameNode, restoreNode, setFavorite, shareFolder, unshareFolder, type LocalFile } from "@/api/keep";
 import { loadPreferences, savePreferences } from "@/api/preferences";
 import { userName } from "@/api/session";
 import type { Server } from "@/api/server";
@@ -44,6 +44,7 @@ import { useBackup } from "@/components/use-backup";
 import { useListing, type Section } from "@/components/use-listing";
 import { useSearch } from "@/components/use-search";
 import { useTransfers } from "@/components/use-transfers";
+import { dialogShape } from "@/theme";
 
 type Props = { server: Server; onSignOut: () => void };
 
@@ -571,7 +572,7 @@ export function Browser({ server, onSignOut }: Props) {
       />
 
       <Portal>
-        <Dialog visible={confirmingSignOut} onDismiss={() => setConfirmingSignOut(false)}>
+        <Dialog style={dialogShape} visible={confirmingSignOut} onDismiss={() => setConfirmingSignOut(false)}>
           <Dialog.Title>{t("browser.logoutTitle")}</Dialog.Title>
           <Dialog.Content>
             <Text>{t("browser.logoutBody")}</Text>
@@ -597,6 +598,20 @@ export function Browser({ server, onSignOut }: Props) {
             setNaming({ node: selected });
           }}
           onDelete={() => void remove(selected)}
+          server={server}
+          workspaceId={workspaceId}
+          onConnect={(connection, permission) =>
+            workspaceId &&
+            void change(() => shareFolder(server, workspaceId, connection.id, selected.id, permission), {
+              text: t("browser.shared", { name: connection.name }),
+            })
+          }
+          onDisconnect={(connection) =>
+            workspaceId &&
+            void change(() => unshareFolder(server, workspaceId, connection.id, selected.id), {
+              text: t("browser.unshared", { name: connection.name }),
+            })
+          }
         />
       )}
 

@@ -12,6 +12,9 @@ const fonts = configureFonts({
   ),
 });
 
+// Paper sizes dialog corners at 7 * roundness, which turns them into blobs.
+export const dialogShape = { borderRadius: 28 };
+
 type Palette = {
   text: string;
   background: string;

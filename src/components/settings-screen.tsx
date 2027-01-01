@@ -21,6 +21,7 @@ import { useBackup } from "@/components/use-backup";
 import { Avatar, HeaderButton } from "@/components/screen-header";
 import { setLanguage } from "@/i18n";
 import { useThemeMode, type ThemeMode } from "@/theme-mode";
+import { dialogShape } from "@/theme";
 
 type Props = {
   name: string;
@@ -254,7 +255,7 @@ export function SettingsScreen(props: Props) {
 
       {removable && (
         <Portal>
-          <Dialog visible onDismiss={() => setRemovable(null)}>
+          <Dialog style={dialogShape} visible onDismiss={() => setRemovable(null)}>
             <Dialog.Title>{t("backup.freeTitle")}</Dialog.Title>
             <Dialog.Content>
               <Text>

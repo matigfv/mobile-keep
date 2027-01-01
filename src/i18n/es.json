@@ -70,7 +70,16 @@
     "greeting": "Hola, {{name}}",
     "loading": "Cargando",
     "backedUp": "En Keep",
-    "deleteTitle": "¿Eliminar \"{{name}}\"?"
+    "deleteTitle": "¿Eliminar \"{{name}}\"?",
+    "shareWith": "Compartir con",
+    "unshareWith": "Dejar de compartir con {{name}}",
+    "permission": {
+      "READ": "Solo lectura",
+      "READ_WRITE": "Lectura y escritura"
+    },
+    "shared": "Compartido con {{name}}",
+    "unshared": "Se dejó de compartir con {{name}}",
+    "connectionsFailed": "No se pudieron cargar las apps conectadas"
   },
   "errors": {
     "network": "Sin conexión con el servidor. Revisá la red.",

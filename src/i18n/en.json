@@ -70,7 +70,16 @@
     "greeting": "Hello, {{name}}",
     "loading": "Loading",
     "backedUp": "In Keep",
-    "deleteTitle": "Delete \"{{name}}\"?"
+    "deleteTitle": "Delete \"{{name}}\"?",
+    "shareWith": "Share with",
+    "unshareWith": "Stop sharing with {{name}}",
+    "permission": {
+      "READ": "Read only",
+      "READ_WRITE": "Read and write"
+    },
+    "shared": "Shared with {{name}}",
+    "unshared": "Stopped sharing with {{name}}",
+    "connectionsFailed": "Could not load the connected apps"
   },
   "errors": {
     "network": "Cannot reach the server. Check your network.",

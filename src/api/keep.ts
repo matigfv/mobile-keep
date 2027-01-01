@@ -47,6 +47,20 @@ export const deleteNode = (server: Server, id: string) => request(server, `/fold
 
 export const restoreNode = (server: Server, id: string) => request(server, `/folders/${id}/restore`, "POST");
 
+export type ConnectionPermission = "READ" | "READ_WRITE";
+
+/** Another system (e.g. Movements) holding an API key, and the folders shared with it. */
+export type Connection = { id: number; name: string; folders: { folderId: number }[] };
+
+export const getConnections = (server: Server, workspaceId: number) =>
+  get<Connection[]>(server, `/connections?workspaceId=${workspaceId}`);
+
+export const shareFolder = (server: Server, workspaceId: number, id: number, folderId: string, permission: ConnectionPermission) =>
+  request(server, `/connections/${id}/folders`, "POST", { workspaceId, folderId: Number(folderId), permission });
+
+export const unshareFolder = (server: Server, workspaceId: number, id: number, folderId: string) =>
+  request(server, `/connections/${id}/folders/${folderId}?workspaceId=${workspaceId}`, "DELETE");
+
 export const getWorkspaces = (server: Server) => get<Workspace[]>(server, "/workspace");
 
 export async function getTree(server: Server, workspaceId: number) {
