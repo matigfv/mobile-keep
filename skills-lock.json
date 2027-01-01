@@ -1,10 +1,31 @@
 {
   "skills": {
+    "design-everyday-things": {
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
+      "computedHash": "a32ab6b11c3a9791a50074fb64a2d66f7950da9cc75ed20ab2d773bf36aec85c",
+      "skillPath": "design-everyday-things/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
     "impeccable": {
       "commit": "ba1ff6f68a9f5ac8b0ef3275214765a0ec41a83f",
       "computedHash": "b8aa2b17eacffd2d44122e1fe104c456d1998e3a8272a8ad33329980e9b2113a",
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
+    "ios-hig-design": {
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
+      "computedHash": "49a0cea27b66e0dd09bb961bff1bb3a7ea74a6eff8a5ecab2f097f167c4b37d9",
+      "skillPath": "ios-hig-design/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "lean-ux": {
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
+      "computedHash": "400dad125b395774c55036507bf551549004c42abf7d73050a5db134946f0e23",
+      "skillPath": "lean-ux/SKILL.md",
+      "source": "wondelai/skills",
       "sourceType": "github"
     },
     "logo-design": {
@@ -14,10 +35,52 @@
       "source": "kaankiziltug/logo-design-skill",
       "sourceType": "github"
     },
+    "microinteractions": {
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
+      "computedHash": "bff8d05f4c6ee34fbfa6013357e663e829170c03c15556097fabf7ad82b8e71a",
+      "skillPath": "microinteractions/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "refactoring-ui": {
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
+      "computedHash": "aab9525f94a04fd772561a3a60433cfac9b7b46d3c2c2d88eaa9c7a0200ba95f",
+      "skillPath": "refactoring-ui/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "steve-jobs-design-review": {
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
+      "computedHash": "4294bca437ff02e8b75a64b5f8c21e8b9b89c6a797c90e9461a2628e6802eef3",
+      "skillPath": "steve-jobs-design-review/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "top-design": {
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
+      "computedHash": "35b25b51fc01b064869697d66cddfb72caa6ae8bb09403a393fbcdb71eb1832c",
+      "skillPath": "top-design/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "ux-heuristics": {
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
+      "computedHash": "b03592a080d70c0a21daa64fb71eae0fbe2b1f3faf71fff43d3966b23b864a93",
+      "skillPath": "ux-heuristics/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
     "vercel-react-native-skills": {
       "computedHash": "41d24eafa7c3d82e270439808f7cfbc4d51aeb2d14f2809a2267c16275784d06",
       "skillPath": "skills/react-native-skills/SKILL.md",
       "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-typography": {
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
+      "computedHash": "49854264729309741f8b13236bd438b95edc210502a527cae70069f26b8ef127",
+      "skillPath": "web-typography/SKILL.md",
+      "source": "wondelai/skills",
       "sourceType": "github"
     }
   },
